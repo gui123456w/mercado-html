@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mercado (Frontend)</title>
+    <link rel="stylesheet" href="/css/css.css">
+
+    <style>
+        body { font-family: system-ui, sans-serif; padding: 1rem; }
+        label { display: block; margin-top: 0.5rem; }
+        input { width: 100%; max-width: 300px; }
+        table { border-collapse: collapse; margin-top: 1rem; width: 100%; max-width: 600px; }
+        th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: left; }
+    </style>
+
+</head>
+<body>
+
+    <section>
+        <h2>Produtos cadastrados</h2>
+        <div id="produtos">Carregando…</div>
+    </section>
+
+    <section>
+        <h2>Adicionar produto</h2>
+        <form id="formProduto">
+            <label>
+                Nome
+                <input type="text" name="nome" required />
+            </label>
+            <label>
+                Preço
+                <input type="number" name="preco" step="0.01" required />
+            </label>
+            <label>
+                Quantidade
+                <input type="number" name="quantidade" required />
+            </label>
+            <button type="submit">Adicionar</button>
+        </form>
+    </section>
+
+    <script>
+        const produtosEl = document.getElementById('produtos');
+        const form = document.getElementById('formProduto');
+
+        async function fetchProdutos() {
+            const res = await fetch('/produtos');
+            const produtos = await res.json();
+            if (!Array.isArray(produtos)) {
+                produtosEl.textContent = 'Falha ao carregar produtos.';
+                return;
+            }
+
+            if (produtos.length === 0) {
+                produtosEl.textContent = 'Nenhum produto cadastrado.';
+                return;
+            }
+
+            const rows = produtos.map(p => `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${p.nome}</td>
+                    <td>R$ ${p.preco.toFixed(2)}</td>
+                    <td>${p.quantidade}</td>
+                </tr>
+            `).join('');
+
+            produtosEl.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>Preço</th>
+                            <th>Quantidade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const formData = new FormData(form);
+            const body = {
+                nome: formData.get('nome'),
+                preco: Number(formData.get('preco')),
+                quantidade: Number(formData.get('quantidade')),
+            };
+
+            await fetch('/produtos', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(body),
+            });
+
+            form.reset();
+            await fetchProdutos();
+        });
+
+        fetchProdutos();
+    </script>
+
+</body>
+</html>
